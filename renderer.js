@@ -558,7 +558,9 @@ function applyCss(webview, col) {
   // the zoom of every other column too. Scoping zoom to CSS injected per
   // webview keeps each column's zoom independent.
   const zoom = col.zoom ?? DEFAULT_ZOOM;
-  const zoomCss = zoom !== 1 ? `html { zoom: ${zoom}; }` : '';
+  // #layers (X's menus/popups) gets the zoom undone: X positions them at the
+  // button's on-screen coordinates, which the html zoom would scale again.
+  const zoomCss = zoom !== 1 ? `html { zoom: ${zoom}; } #layers { zoom: ${1 / zoom}; }` : '';
   const css = [injectCss, TAB_BAR_HIDE_CSS, zoomCss].filter(Boolean).join('\n');
   const insert = () => {
     webview.insertCSS(css).then((key) => cssKeys.set(webview, key)).catch(() => {});

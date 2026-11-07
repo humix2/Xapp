@@ -27,7 +27,10 @@
       style.id = 'xdeck-zoom';
       parent.appendChild(style);
     }
-    style.textContent = zoom !== 1 ? `html { zoom: ${zoom}; }` : '';
+    // X places menus/popups in #layers at the button's on-screen position,
+    // which the html zoom would then scale a second time (the repost menu
+    // drifted further off the lower the button was). Undo the zoom there.
+    style.textContent = zoom !== 1 ? `html { zoom: ${zoom}; } #layers { zoom: ${1 / zoom}; }` : '';
   };
 
   let tabTimer = null;
