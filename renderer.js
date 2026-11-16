@@ -480,6 +480,10 @@ const POST_FILTER_JS = `(() => {
   window.__xdeckFilterInstalled = true;
 
   const AD_LABELS = new Set(['広告', 'Ad', 'Promoted', 'プロモーション']);
+  // "Ad from comic.jp" under link-card ads (see tauri/page-scripts/on-load/hide-ads.js).
+  // Backslashes are doubled because this is inside a template literal.
+  const AD_PREFIX = /^(Ad|Promoted)\\s+(from|by)(\\s|$)/;
+  const isAdLabel = (text) => AD_LABELS.has(text) || AD_PREFIX.test(text);
 
   function isPromoted(article) {
     const tweetText = article.querySelector('[data-testid="tweetText"]');
@@ -491,7 +495,7 @@ const POST_FILTER_JS = `(() => {
     });
     let node;
     while ((node = walker.nextNode())) {
-      if (AD_LABELS.has(node.textContent.trim())) return true;
+      if (isAdLabel(node.textContent.trim())) return true;
     }
     return false;
   }

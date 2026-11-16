@@ -4,6 +4,10 @@
   window.__xdeckFilterInstalled = true;
 
   const AD_LABELS = new Set(['広告', 'Ad', 'Promoted', 'プロモーション']);
+  // Ads with a link card show "Ad from comic.jp" under the media (even in the
+  // Japanese UI). The domain may be its own text node, so "Ad from" alone counts too.
+  const AD_PREFIX = /^(Ad|Promoted)\s+(from|by)(\s|$)/;
+  const isAdLabel = (text) => AD_LABELS.has(text) || AD_PREFIX.test(text);
 
   function isPromoted(article) {
     const tweetText = article.querySelector('[data-testid="tweetText"]');
@@ -15,7 +19,7 @@
     });
     let node;
     while ((node = walker.nextNode())) {
-      if (AD_LABELS.has(node.textContent.trim())) return true;
+      if (isAdLabel(node.textContent.trim())) return true;
     }
     return false;
   }
