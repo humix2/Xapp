@@ -15,9 +15,10 @@ div[data-testid="sidebarColumn"] { display: none !important; }
 /* Mobile-style bottom tab bar (can appear at narrow widths) */
 div[data-testid="BottomBar"] { display: none !important; }
 
-/* Floating "Post" compose button/link */
+/* Floating "Post" compose button/link. The repost menu's "引用する" (Quote) is
+   also a[href="/compose/post"] but with role="menuitem" — keep that one. */
 a[data-testid="SideNav_NewTweet_Button"],
-a[href="/compose/post"] { display: none !important; }
+a[href="/compose/post"]:not([role="menuitem"]) { display: none !important; }
 
 /* "Trends for you" / promoted module sometimes embedded above the timeline.
    Scoped to pages that also contain real tweets (body:has(article)) so this
