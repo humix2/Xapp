@@ -82,6 +82,8 @@ pub fn open(app: &AppHandle, id: &str, kind: &str, url: &str, bounds: Bounds, se
         )
         .map_err(|e| e.to_string())?;
 
+    apply_zoom(&webview, settings.get("zoom").and_then(Value::as_f64).unwrap_or(1.0))?;
+
     #[cfg(windows)]
     {
         let fs_app = app.clone();
@@ -108,6 +110,20 @@ pub fn set_bounds(app: &AppHandle, id: &str, bounds: Bounds) -> Result<(), Strin
         .set_position(LogicalPosition::new(bounds.x, bounds.y))
         .and_then(|_| webview.set_size(LogicalSize::new(bounds.width.max(1.0), bounds.height.max(1.0))))
         .map_err(|e| e.to_string())
+}
+
+/// 文字サイズ. A real webview zoom (WebView2 ZoomFactor, like Ctrl+wheel in a
+/// browser), not CSS `zoom` on <html>: with CSS zoom, X's virtualized
+/// timeline mixes zoomed scrollTop with unzoomed cell offsets and leaves a
+/// blank gap at the top that grows the further you scroll (10% of the
+/// scroll position at 110%). It also misplaced X's menus in #layers.
+fn apply_zoom(webview: &Webview, zoom: f64) -> Result<(), String> {
+    let zoom = if zoom.is_finite() { zoom.clamp(0.5, 3.0) } else { 1.0 };
+    webview.set_zoom(zoom).map_err(|e| e.to_string())
+}
+
+pub fn set_zoom(app: &AppHandle, id: &str, zoom: f64) -> Result<(), String> {
+    apply_zoom(&get(app, id)?, zoom)
 }
 
 pub fn close(app: &AppHandle, id: &str) -> Result<(), String> {

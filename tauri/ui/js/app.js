@@ -66,6 +66,7 @@ function createColumnElement(col) {
   const settingsPanel = buildSettingsPanel(col, {
     save: persist,
     applyPage: () => api.runInColumn(id, 'apply-column-settings', pageSettings(col)).catch(() => {}),
+    applyZoom: () => api.setColumnZoom(id, col.zoom ?? DEFAULT_ZOOM).catch(() => {}),
     reload,
     retitle,
     reschedule: () => scheduleRefresh(wrap, col),

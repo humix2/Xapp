@@ -7,6 +7,7 @@ const COMMANDS: &[&str] = &[
     "column_open",
     "column_close",
     "column_set_bounds",
+    "column_set_zoom",
     "column_navigate",
     "column_reload",
     "column_go_back",

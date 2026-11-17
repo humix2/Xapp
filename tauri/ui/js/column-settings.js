@@ -27,7 +27,7 @@ function labeled(text, control) {
 
 /**
  * @param col     the column config (mutated in place)
- * @param actions { save(), applyPage(), reload(), retitle(), reschedule() }
+ * @param actions { save(), applyPage(), applyZoom(), reload(), retitle(), reschedule() }
  */
 export function buildSettingsPanel(col, actions) {
   const panel = document.createElement('div');
@@ -38,7 +38,7 @@ export function buildSettingsPanel(col, actions) {
     labeled('文字サイズ', select(ZOOM_OPTIONS, col.zoom ?? DEFAULT_ZOOM, (v) => {
       col.zoom = Number(v);
       actions.save();
-      actions.applyPage();
+      actions.applyZoom();
     })),
     labeled('自動更新', select(REFRESH_OPTIONS, col.refreshMs ?? DEFAULT_REFRESH_MS, (v) => {
       col.refreshMs = Number(v);

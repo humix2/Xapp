@@ -71,6 +71,7 @@ pub fn run() {
             commands::column_open,
             commands::column_close,
             commands::column_set_bounds,
+            commands::column_set_zoom,
             commands::column_navigate,
             commands::column_reload,
             commands::column_go_back,

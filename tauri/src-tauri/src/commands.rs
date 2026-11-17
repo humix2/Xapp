@@ -57,6 +57,12 @@ pub fn column_set_bounds(app: AppHandle, bounds: Vec<ColumnBounds>) -> Result<()
     Ok(())
 }
 
+/// ⚙ 文字サイズ.
+#[tauri::command]
+pub fn column_set_zoom(app: AppHandle, id: String, zoom: f64) -> Result<(), String> {
+    columns::set_zoom(&app, &id, zoom)
+}
+
 #[tauri::command]
 pub fn column_navigate(app: AppHandle, id: String, url: String) -> Result<(), String> {
     columns::navigate(&app, &id, &url)

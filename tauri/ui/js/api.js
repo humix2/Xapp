@@ -10,6 +10,7 @@ export const saveColumns = (columns) => invoke('save_columns', { columns });
 export const openColumn = (id, kind, url, bounds, settings) => invoke('column_open', { id, kind, url, bounds, settings });
 export const closeColumn = (id) => invoke('column_close', { id });
 export const setColumnBounds = (bounds) => invoke('column_set_bounds', { bounds });
+export const setColumnZoom = (id, zoom) => invoke('column_set_zoom', { id, zoom });
 export const navigateColumn = (id, url) => invoke('column_navigate', { id, url });
 export const reloadColumn = (id) => invoke('column_reload', { id });
 export const goBackColumn = (id) => invoke('column_go_back', { id });
