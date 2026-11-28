@@ -7,7 +7,10 @@
   // Ads with a link card show "Ad from comic.jp" under the media (even in the
   // Japanese UI). The domain may be its own text node, so "Ad from" alone counts too.
   const AD_PREFIX = /^(Ad|Promoted)\s+(from|by)(\s|$)/;
-  const isAdLabel = (text) => AD_LABELS.has(text) || AD_PREFIX.test(text);
+  // Japanese form: "pr-comicfesta.com からの広告" (domain may be a separate node).
+  const AD_SUFFIX_JA = /^(\S+\s*)?からの(広告|プロモーション)$/;
+  const isAdLabel = (text) =>
+    AD_LABELS.has(text) || AD_PREFIX.test(text) || AD_SUFFIX_JA.test(text);
 
   function isPromoted(article) {
     const tweetText = article.querySelector('[data-testid="tweetText"]');
