@@ -54,15 +54,16 @@ tauri/
 ├── page-scripts/        X のページの中で動かす JS（Rust がビルド時に埋め込む）
 │   ├── on-load/             ページを開くたびに自動で実行
 │   │   ├── apply-css.js         inject.css を適用
-│   │   ├── column-settings.js   文字サイズ・ホームの表示（フォロー中/おすすめ）を適用
+│   │   ├── column-settings.js   ホームの表示（フォロー中/おすすめ）を適用（文字サイズは Rust 側の WebView ズーム）
 │   │   ├── block-autoplay.js    動画の自動再生を止める
 │   │   ├── hide-ads.js          広告ポストを隠す
 │   │   ├── photo-click.js       写真クリックで画像ビューアを開く
 │   │   ├── hashtag-click.js     ハッシュタグクリックで右隣に検索カラムを開く
 │   │   ├── forward-horizontal-wheel.js  カラム上の横ホイールでカラム一覧を横に動かす
+│   │   ├── keep-position-fullscreen.js  動画の全画面を解除したとき元の表示位置に戻す
 │   │   └── compose-detect-post.js  （ポストウィンドウ専用）投稿成功を検知して閉じる
 │   └── on-demand/           外枠から頼まれたときだけ実行（結果を返す）
-│       ├── apply-column-settings.js  ⚙ の文字サイズ・表示の変更を反映
+│       ├── apply-column-settings.js  ⚙ の表示の変更を反映
 │       ├── diff-update.js       差分更新（新着の検出・取り込み）
 │       ├── pending-settled.js   「新着あり」を消してよいかの判定
 │       ├── scroll.js            ⤒ / ⤓
