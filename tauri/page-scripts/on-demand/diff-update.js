@@ -77,18 +77,70 @@ async (args) => {
   }
 
   // PHASE === 'detect'
-  const shownIds = new Set(Array.from(document.querySelectorAll('article a[href*="/status/"]'))
-    .map((a) => (a.getAttribute('href').match(/\/status\/(\d+)/) || [])[1]).filter(Boolean));
+  const shownIds = new Set();
+  const collectShown = () => {
+    for (const a of document.querySelectorAll('article a[href*="/status/"]')) {
+      const m = a.getAttribute('href').match(/\/status\/(\d+)/);
+      if (m) shownIds.add(m[1]);
+    }
+  };
+  collectShown();
   let newCount = 0;
   const newIds = [];
+  // Only posts above everything already shown are new. Search (and other)
+  // timelines answer with TimelineClearCache + the whole timeline, whose
+  // lower part is older posts that X's virtualized list simply hasn't
+  // rendered — those aren't in the DOM but aren't new either. So walk the
+  // entries top-down and stop at the first one that's on screen.
+  // A repost's entryId is the repost's own id, while the DOM links to the
+  // original, so the original's id is matched too (and reported instead).
+  const TWEET_ENTRY = /(?:^|-)tweet-(\d+)$/;
+  const tweetsOf = (data) => {
+    const entries = [];
+    const findEntries = (o) => {
+      if (!o || typeof o !== 'object') return;
+      if (o.type === 'TimelineAddEntries' && Array.isArray(o.entries)) { entries.push(...o.entries); return; }
+      for (const k in o) findEntries(o[k]);
+    };
+    findEntries(data);
+    const tweets = [];
+    const walk = (o) => {
+      if (!o || typeof o !== 'object') return;
+      const m = typeof o.entryId === 'string' && !o.entryId.includes('promoted') && o.entryId.match(TWEET_ENTRY);
+      if (m) {
+        let original = null;
+        const findOriginal = (x) => {
+          if (original || !x || typeof x !== 'object') return;
+          const r = x.retweeted_status_result && x.retweeted_status_result.result;
+          if (r) { original = r.rest_id || (r.tweet && r.tweet.rest_id) || null; return; }
+          for (const k in x) findOriginal(x[k]);
+        };
+        findOriginal(o);
+        tweets.push({ id: m[1], original });
+        return;
+      }
+      for (const k in o) walk(o[k]);
+    };
+    walk(entries);
+    return entries.length ? tweets : null;
+  };
   const countNew = (text) => {
+    let tweets = null;
+    try { tweets = tweetsOf(JSON.parse(text)); } catch { /* not JSON: fall back to the raw text */ }
+    if (!tweets) {
+      tweets = Array.from(text.matchAll(/"entryId":"([^"]+)"/g))
+        .filter((m) => !m[1].includes('promoted'))
+        .map((m) => m[1].match(TWEET_ENTRY)).filter(Boolean)
+        .map((m) => ({ id: m[1], original: null }));
+    }
     const seen = new Set();
-    for (const m of text.matchAll(/"entryId":"([^"]+)"/g)) {
-      const id = m[1];
-      if (id.includes('promoted') || seen.has(id)) continue;
-      seen.add(id);
-      const tweet = id.match(/(?:^|-)tweet-(\d+)$/);
-      if (tweet && !shownIds.has(tweet[1])) { newCount++; newIds.push(tweet[1]); }
+    for (const { id, original } of tweets) {
+      if (shownIds.has(id) || (original && shownIds.has(original))) break;
+      const shownAs = original || id;
+      if (seen.has(shownAs)) continue;
+      seen.add(shownAs);
+      newCount++;
+      newIds.push(shownAs);
     }
   };
   const countable = !location.pathname.startsWith('/notifications');
@@ -120,6 +172,9 @@ async (args) => {
       scroller.scrollTop = 0;
       window.dispatchEvent(new Event('scroll'));
       for (let w = 0; !started && w < 2500; w += 100) await sleep(100);
+      // Now at the top (and X's answer not in yet): the posts up here count
+      // as shown too, in case the column had been scrolled far down.
+      collectShown();
       if (started) {
         for (let w = 0; finished < started && w < 5000; w += 100) await sleep(100);
         if (newCount || !countable) for (let w = 0; !(row = findRow()) && w < 1000; w += 100) await sleep(100);
