@@ -2,6 +2,12 @@
 // would be squeezed into the column's width). Same as the photo-click part
 // of webview-preload.js in the Electron version.
 //
+// In a post mixing photos and videos, X wraps the video in a
+// [data-testid="tweetPhoto"] too, and clicking it opens X's media viewer
+// (/video/1) — squeezed into the column, with no fullscreen button. So a
+// click on such a video makes the video itself fullscreen instead (which
+// fullscreen.rs stretches over the window), with the browser's controls.
+//
 // The only Rust command x.com is allowed to call is open_image_viewer
 // (capabilities/x-pages.json).
 (() => {
@@ -14,16 +20,57 @@
       return src;
     }
   };
+  const videoOf = (tile) => tile.querySelector('video');
+
+  // (X crops the tile with object-fit: cover; inject.css has the
+  // video:fullscreen rule that shows the whole frame.)
+  const playFullscreen = (video) => {
+    const hadControls = video.controls;
+    const restore = () => {
+      video.controls = hadControls;
+      video.__xdeckUserPlay = false;
+    };
+    video.controls = true;
+    // Tells block-autoplay.js this playback is the user's.
+    video.__xdeckUserPlay = true;
+    const done = () => {
+      if (document.fullscreenElement) return;
+      document.removeEventListener('fullscreenchange', done);
+      restore();
+    };
+    // play() first: requestFullscreen() uses up the click's user activation,
+    // and block-autoplay.js lets play() through only while it's there.
+    video.play().catch(() => {});
+    video.requestFullscreen()
+      .then(() => document.addEventListener('fullscreenchange', done))
+      .catch(restore);
+  };
 
   document.addEventListener('click', (event) => {
-    const img = event.target.closest && event.target.closest('[data-testid="tweetPhoto"] img');
+    const tile = event.target.closest && event.target.closest('[data-testid="tweetPhoto"]');
+    if (!tile) return;
+    const article = tile.closest('article');
+    const tiles = article ? Array.from(article.querySelectorAll('[data-testid="tweetPhoto"]')) : [tile];
+
+    const video = videoOf(tile);
+    if (video) {
+      // A lone video plays in place and has its own fullscreen button.
+      if (tiles.length < 2 || document.fullscreenElement) return;
+      event.preventDefault();
+      event.stopPropagation();
+      playFullscreen(video);
+      return;
+    }
+
+    const img = event.target.closest('[data-testid="tweetPhoto"] img');
     if (!img) return;
     const ipc = window.__TAURI_INTERNALS__;
     if (!ipc) return; // no IPC here: let X open its own lightbox
 
-    // Every photo of the same post, in order, for prev/next in the viewer.
-    const article = img.closest('article');
-    const imgs = article ? Array.from(article.querySelectorAll('[data-testid="tweetPhoto"] img')) : [img];
+    // Every photo of the same post, in order, for prev/next in the viewer
+    // (videos' thumbnails left out).
+    const imgs = tiles.filter((t) => !videoOf(t)).map((t) => t.querySelector('img')).filter(Boolean);
+    if (!imgs.includes(img)) imgs.splice(0, imgs.length, img);
     const urls = imgs.map((i) => fullSizeUrl(i.src));
     const startIndex = Math.max(0, imgs.indexOf(img));
 

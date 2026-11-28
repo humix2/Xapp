@@ -133,6 +133,13 @@ div[data-testid="primaryColumn"] > div {
    height 0 via display:none desyncs that math. Don't hide virtualized-list
    cells with CSS — leave the hero card alone. */
 
+/* A video made fullscreen by itself (a video tile in a post mixing photos
+   and videos — see tauri/page-scripts/on-load/photo-click.js): X's inline
+   object-fit: cover would crop it, e.g. a vertical video to a landscape strip. */
+video:fullscreen {
+  object-fit: contain !important;
+}
+
 /* Match the app's dark chrome so column edges don't flash white while loading */
 html, body, #react-root {
   background-color: #15202b !important;

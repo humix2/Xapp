@@ -16,8 +16,11 @@
   };
 
   // Fallback for playback started without play().
+  // __xdeckUserPlay: set by photo-click.js on a video it plays from a click
+  // and then makes fullscreen — requestFullscreen() uses up the click's
+  // activation before this 'play' event arrives.
   document.addEventListener('play', (event) => {
-    if (isUserInitiated()) return;
+    if (isUserInitiated() || event.target.__xdeckUserPlay) return;
     event.target.pause();
     event.target.currentTime = 0;
   }, true);
