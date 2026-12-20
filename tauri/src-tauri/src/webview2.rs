@@ -7,6 +7,7 @@
 //!   which Tauri's own `eval` can't do.
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use serde_json::{json, Value};
 use tauri::Webview;
@@ -15,6 +16,13 @@ use webview2_com::{CallDevToolsProtocolMethodCompletedHandler, ContainsFullScree
 use windows::core::{BOOL, HSTRING};
 
 type Reply = oneshot::Sender<Result<String, String>>;
+
+/// How long to wait for a CDP reply. WebView2 may never call the completion
+/// handler (page mid-navigation, renderer crashed); without a limit the
+/// shell's diff update for that column would stay "running" forever and
+/// the column would never auto-update again. Generous on purpose: the
+/// diff-update script itself waits up to ~10 s for X in its detect phase.
+const CALL_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Calls one CDP method on the webview and waits for its JSON reply.
 pub async fn call(webview: &Webview, method: &str, params: Value) -> Result<Value, String> {
@@ -48,7 +56,10 @@ pub async fn call(webview: &Webview, method: &str, params: Value) -> Result<Valu
         })
         .map_err(|e| e.to_string())?;
 
-    let text = rx.await.map_err(|_| "CDP call dropped".to_string())??;
+    let text = tokio::time::timeout(CALL_TIMEOUT, rx)
+        .await
+        .map_err(|_| "CDP call timed out".to_string())?
+        .map_err(|_| "CDP call dropped".to_string())??;
     serde_json::from_str(&text).map_err(|e| e.to_string())
 }
 
