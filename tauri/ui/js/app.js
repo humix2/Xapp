@@ -95,7 +95,8 @@ function createColumnElement(col) {
   const slot = document.createElement('div');
   slot.className = 'column-slot';
   wrap._slot = slot;
-  body.append(header, settingsPanel, slot);
+  const sortBar = buildSearchSortBar(wrap);
+  body.append(header, settingsPanel, sortBar, slot);
 
   const resizeHandle = document.createElement('div');
   resizeHandle.className = 'col-resize-handle';
@@ -110,6 +111,65 @@ function createColumnElement(col) {
   });
   return wrap;
 }
+
+// --- 話題 | 最新 on search / news story pages -------------------------------
+// X's own top-of-page tabs are hidden in every column. A search column has
+// its sort in ⚙, but other columns can end up on such a page too (a trend
+// or news story opened in トレンド / 話題を検索) with no way to switch. For
+// those, a slim bar under the header mirrors the page's first two tabs
+// (話題のポスト / 最新 on a search, トップ / 最新 on /i/trending/<id>) and
+// clicks the real tab — the story page's tab URLs carry an opaque
+// ?timeline= id, so building the URL ourselves isn't possible.
+// Page side: page-scripts/on-demand/page-tabs.js.
+
+const hasSortTabs = (url) => url.pathname === '/search' || url.pathname.startsWith('/i/trending/');
+
+function buildSearchSortBar(wrap) {
+  const bar = document.createElement('div');
+  bar.className = 'search-sort-bar';
+  bar.hidden = true;
+  wrap._sortBar = bar;
+  return bar;
+}
+
+function setSortBarHidden(wrap, hidden) {
+  // The slot's ResizeObserver moves the webview when the bar appears / goes.
+  if (wrap._sortBar.hidden !== hidden) wrap._sortBar.hidden = hidden;
+}
+
+function renderSortBar(wrap, tabs, href) {
+  const bar = wrap._sortBar;
+  bar.replaceChildren();
+  tabs.forEach((tab, index) => {
+    const b = mkBtn(tab.label, `${tab.label}で表示`, () => {
+      if (tab.selected || wrap._pageUrl !== href) return;
+      // Shows the choice right away; the URL change that follows re-reads the tabs.
+      for (const other of bar.querySelectorAll('button')) other.classList.toggle('active', other === b);
+      api.runInColumn(wrap.dataset.id, 'page-tabs', { click: index }).catch((e) => console.error('tab', e));
+    });
+    b.classList.toggle('active', tab.selected);
+    bar.appendChild(b);
+  });
+  setSortBarHidden(wrap, tabs.length === 0);
+}
+
+// Called by Rust (columns.rs notify_url) whenever a column's page URL
+// changes, in-page navigations included.
+window.onColumnUrl = async (id, href) => {
+  const wrap = columnEl(id);
+  const col = columns.find((c) => c.id === id);
+  if (!wrap || !col || !wrap._sortBar) return;
+  let url;
+  try { url = new URL(href); } catch { return; }
+  wrap._pageUrl = href;
+  if (columnKind(col) === 'search' || !hasSortTabs(url)) {
+    setSortBarHidden(wrap, true);
+    return;
+  }
+  const tabs = await api.runInColumn(id, 'page-tabs').catch(() => []);
+  if (wrap._pageUrl !== href) return; // moved on while waiting for X to render
+  renderSortBar(wrap, Array.isArray(tabs) ? tabs : [], href);
+};
 
 // The webview can only be placed once the slot is in the DOM and laid out.
 async function openColumnWebview(wrap, col) {

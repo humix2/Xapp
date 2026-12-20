@@ -95,10 +95,38 @@ pub fn open(app: &AppHandle, id: &str, kind: &str, url: &str, bounds: Bounds, se
             let id = fs_id.clone();
             tauri::async_runtime::spawn(async move { crate::fullscreen::changed(&app, &id, full) });
         })?;
+
+        // The shell shows a 話題 | 最新 switch while a column is on a search
+        // page it reached by itself (e.g. a trend clicked in 話題を検索),
+        // since X's own tabs are hidden. See onColumnUrl in ui/js/app.js.
+        let url_app = app.clone();
+        let url_id = id.to_string();
+        crate::webview2::on_url_change(&webview, move |url| {
+            let app = url_app.clone();
+            let id = url_id.clone();
+            tauri::async_runtime::spawn(async move { notify_url(&app, &id, &url) });
+        })?;
     }
     #[cfg(not(windows))]
     let _ = webview;
     Ok(())
+}
+
+/// Tells the shell a column's page URL changed. x.com URLs only, so the
+/// shell never sees anything else.
+#[cfg(windows)]
+fn notify_url(app: &AppHandle, id: &str, url: &str) {
+    let Ok(parsed) = url.parse::<Url>() else { return };
+    if !navigation::is_x_url(&parsed) {
+        return;
+    }
+    if let Some(shell) = app.get_webview(crate::SHELL_LABEL) {
+        let _ = shell.eval(format!(
+            "window.onColumnUrl && window.onColumnUrl({}, {})",
+            Value::from(id),
+            Value::from(parsed.as_str())
+        ));
+    }
 }
 
 pub fn set_bounds(app: &AppHandle, id: &str, bounds: Bounds) -> Result<(), String> {

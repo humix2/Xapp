@@ -65,6 +65,7 @@ tauri/
 │   └── on-demand/           外枠から頼まれたときだけ実行（結果を返す）
 │       ├── apply-column-settings.js  ⚙ の表示の変更を反映
 │       ├── diff-update.js       差分更新（新着の検出・取り込み）
+│       ├── page-tabs.js         隠したタブ（話題/最新）の読み取りとクリック（検索・ニュースのページの切り替えバー用）
 │       ├── pending-settled.js   「新着あり」を消してよいかの判定
 │       ├── scroll.js            ⤒ / ⤓
 │       └── scroll-top-position.js

@@ -298,6 +298,42 @@ body.maximized #win-max .icon-restore { display: inline; }
 
 .column-buttons button:hover { background: #2c3640; color: #e7e9ea; }
 
+/* 話題 | 最新 while a non-search column is on a search page (app.js). */
+.search-sort-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: #1c2733;
+  border-bottom: 1px solid #38444d;
+  font-size: 12px;
+  color: #8b98a5;
+  flex: 0 0 auto;
+}
+
+.search-sort-bar[hidden] { display: none; }
+
+.search-sort-bar span { margin-right: 4px; }
+
+.search-sort-bar button {
+  background: transparent;
+  border: 1px solid #38444d;
+  color: #8b98a5;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+.search-sort-bar button:hover { background: #2c3640; color: #e7e9ea; }
+
+.search-sort-bar button.active {
+  background: #1d9bf0;
+  border-color: #1d9bf0;
+  color: #fff;
+  cursor: default;
+}
+
 /* The x.com webview is placed over this box by Rust (see layout.js). */
 .column-slot {
   flex: 1 1 auto;

@@ -12,8 +12,11 @@ use std::time::Duration;
 use serde_json::{json, Value};
 use tauri::Webview;
 use tokio::sync::oneshot;
-use webview2_com::{CallDevToolsProtocolMethodCompletedHandler, ContainsFullScreenElementChangedEventHandler};
-use windows::core::{BOOL, HSTRING};
+use webview2_com::{
+    take_pwstr, CallDevToolsProtocolMethodCompletedHandler, ContainsFullScreenElementChangedEventHandler,
+    SourceChangedEventHandler,
+};
+use windows::core::{BOOL, HSTRING, PWSTR};
 
 type Reply = oneshot::Sender<Result<String, String>>;
 
@@ -84,6 +87,30 @@ pub fn on_fullscreen_change(webview: &Webview, f: impl Fn(bool) + Send + 'static
                 }));
                 let mut token = 0i64;
                 unsafe { core.add_ContainsFullScreenElementChanged(&handler, &mut token) }
+            })();
+        })
+        .map_err(|e| e.to_string())
+}
+
+/// Calls `f(url)` whenever the page's URL changes — including X's own
+/// in-page navigations (history.pushState), which Tauri's `on_navigation`
+/// never sees. Like `on_fullscreen_change`, `f` runs on the main thread
+/// inside WebView2's callback and should hand work off.
+pub fn on_url_change(webview: &Webview, f: impl Fn(String) + Send + 'static) -> Result<(), String> {
+    webview
+        .with_webview(move |platform| {
+            let _ = (|| -> windows::core::Result<()> {
+                let core = unsafe { platform.controller().CoreWebView2()? };
+                let handler = SourceChangedEventHandler::create(Box::new(move |sender, _| {
+                    if let Some(core) = sender {
+                        let mut source = PWSTR::null();
+                        unsafe { core.Source(&mut source)? };
+                        f(take_pwstr(source));
+                    }
+                    Ok(())
+                }));
+                let mut token = 0i64;
+                unsafe { core.add_SourceChanged(&handler, &mut token) }
             })();
         })
         .map_err(|e| e.to_string())

@@ -25,6 +25,7 @@ const KEEP_POSITION_FULLSCREEN: &str = include_str!("../../page-scripts/on-load/
 
 const APPLY_COLUMN_SETTINGS: &str = include_str!("../../page-scripts/on-demand/apply-column-settings.js");
 const DIFF_UPDATE: &str = include_str!("../../page-scripts/on-demand/diff-update.js");
+const PAGE_TABS: &str = include_str!("../../page-scripts/on-demand/page-tabs.js");
 const PENDING_SETTLED: &str = include_str!("../../page-scripts/on-demand/pending-settled.js");
 const SCROLL: &str = include_str!("../../page-scripts/on-demand/scroll.js");
 const SCROLL_TOP_POSITION: &str = include_str!("../../page-scripts/on-demand/scroll-top-position.js");
@@ -71,6 +72,7 @@ pub fn on_demand(name: &str, args: &Value) -> Option<String> {
     let body = match name {
         "apply-column-settings" => APPLY_COLUMN_SETTINGS,
         "diff-update" => DIFF_UPDATE,
+        "page-tabs" => PAGE_TABS,
         "pending-settled" => PENDING_SETTLED,
         "scroll" => SCROLL,
         "scroll-top-position" => SCROLL_TOP_POSITION,
