@@ -61,6 +61,7 @@ tauri/
 │   │   ├── hashtag-click.js     ハッシュタグクリックで右隣に検索カラムを開く
 │   │   ├── forward-horizontal-wheel.js  カラム上の横ホイールでカラム一覧を横に動かす
 │   │   ├── keep-position-fullscreen.js  動画の全画面を解除したとき元の表示位置に戻す
+│   │   ├── start-at-top.js      読み込み直後に X が少し下へずらすのを一番上に戻す
 │   │   └── compose-detect-post.js  （ポストウィンドウ専用）投稿成功を検知して閉じる
 │   └── on-demand/           外枠から頼まれたときだけ実行（結果を返す）
 │       ├── apply-column-settings.js  ⚙ の表示の変更を反映

@@ -22,6 +22,7 @@ const FORWARD_HORIZONTAL_WHEEL: &str = include_str!("../../page-scripts/on-load/
 const HASHTAG_CLICK: &str = include_str!("../../page-scripts/on-load/hashtag-click.js");
 const COLUMN_SETTINGS: &str = include_str!("../../page-scripts/on-load/column-settings.js");
 const KEEP_POSITION_FULLSCREEN: &str = include_str!("../../page-scripts/on-load/keep-position-fullscreen.js");
+const START_AT_TOP: &str = include_str!("../../page-scripts/on-load/start-at-top.js");
 
 const APPLY_COLUMN_SETTINGS: &str = include_str!("../../page-scripts/on-demand/apply-column-settings.js");
 const DIFF_UPDATE: &str = include_str!("../../page-scripts/on-demand/diff-update.js");
@@ -63,6 +64,7 @@ pub fn on_load(kind: &str, id: &str, settings: &Value) -> Vec<String> {
         HASHTAG_CLICK.to_string(),
         FORWARD_HORIZONTAL_WHEEL.to_string(),
         KEEP_POSITION_FULLSCREEN.to_string(),
+        START_AT_TOP.to_string(),
     ]
 }
 
