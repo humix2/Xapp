@@ -125,6 +125,20 @@ div[data-testid="primaryColumn"] > div {
   max-width: 100% !important;
 }
 
+/* No sideways scrolling of the page itself: one element wider than the
+   column is enough to make all of it slide left/right. <html> is X's
+   scroller (inline overflow-y: scroll); photo carousels etc. scroll inside
+   their own elements and are unaffected. */
+html {
+  overflow-x: hidden !important;
+}
+
+/* Promoted trends with an emoji are the usual culprit: X sets nowrap on
+   their title, so a long one ran past the column's edge. Wrap it instead. */
+[data-testid="trend"] span {
+  white-space: pre-wrap !important;
+}
+
 /* NOTE: tried hiding the "グローバルトレンド" hero card above the ranked
    trend list via a CSS rule scoped to its cellInnerDiv (translateY(0px)
    slot in that page's virtualized list) — confirmed live to break the list
