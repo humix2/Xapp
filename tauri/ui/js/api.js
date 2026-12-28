@@ -12,7 +12,6 @@ export const closeColumn = (id) => invoke('column_close', { id });
 export const setColumnBounds = (bounds) => invoke('column_set_bounds', { bounds });
 export const setColumnZoom = (id, zoom) => invoke('column_set_zoom', { id, zoom });
 export const navigateColumn = (id, url) => invoke('column_navigate', { id, url });
-export const reloadColumn = (id) => invoke('column_reload', { id });
 export const goBackColumn = (id) => invoke('column_go_back', { id });
 
 /** Runs a named script from page-scripts/on-demand in the column's page. */

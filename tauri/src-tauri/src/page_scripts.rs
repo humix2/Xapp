@@ -27,7 +27,7 @@ const APPLY_COLUMN_SETTINGS: &str = include_str!("../../page-scripts/on-demand/a
 const DIFF_UPDATE: &str = include_str!("../../page-scripts/on-demand/diff-update.js");
 const PAGE_TABS: &str = include_str!("../../page-scripts/on-demand/page-tabs.js");
 const PENDING_SETTLED: &str = include_str!("../../page-scripts/on-demand/pending-settled.js");
-const SCROLL: &str = include_str!("../../page-scripts/on-demand/scroll.js");
+const SCROLL_TO_TOP: &str = include_str!("../../page-scripts/on-demand/scroll-to-top.js");
 const SCROLL_TOP_POSITION: &str = include_str!("../../page-scripts/on-demand/scroll-top-position.js");
 
 const COMPOSE_DETECT_POST: &str = include_str!("../../page-scripts/on-load/compose-detect-post.js");
@@ -74,7 +74,7 @@ pub fn on_demand(name: &str, args: &Value) -> Option<String> {
         "diff-update" => DIFF_UPDATE,
         "page-tabs" => PAGE_TABS,
         "pending-settled" => PENDING_SETTLED,
-        "scroll" => SCROLL,
+        "scroll-to-top" => SCROLL_TO_TOP,
         "scroll-top-position" => SCROLL_TOP_POSITION,
         _ => return None,
     };

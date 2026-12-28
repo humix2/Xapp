@@ -69,11 +69,6 @@ pub fn column_navigate(app: AppHandle, id: String, url: String) -> Result<(), St
 }
 
 #[tauri::command]
-pub fn column_reload(app: AppHandle, id: String) -> Result<(), String> {
-    columns::eval(&app, &id, "location.reload()")
-}
-
-#[tauri::command]
 pub fn column_go_back(app: AppHandle, id: String) -> Result<(), String> {
     columns::eval(&app, &id, "history.back()")
 }

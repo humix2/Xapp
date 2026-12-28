@@ -17,7 +17,6 @@
     "allow-column-set-bounds",
     "allow-column-set-zoom",
     "allow-column-navigate",
-    "allow-column-reload",
     "allow-column-go-back",
     "allow-column-run",
     "allow-column-focus-emulation",

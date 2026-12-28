@@ -78,10 +78,8 @@ function createColumnElement(col) {
   btns.append(
     homeBtn,
     mkBtn('←', '戻る', () => api.goBackColumn(id)),
-    mkBtn('⤒', '一番上へスクロール', () => api.runInColumn(id, 'scroll', { to: 'top' })),
-    mkBtn('⤓', '一番下へスクロール', () => api.runInColumn(id, 'scroll', { to: 'bottom' })),
+    mkBtn('⤒', '一番上へスクロール', () => api.runInColumn(id, 'scroll-to-top')),
     mkBtn('⟲', '差分更新（新着のみ反映・スクロール位置を維持）', () => runDiffUpdate(wrap)),
-    mkBtn('⟳', '更新（ページ全体を再読み込み）', () => api.reloadColumn(id)),
     mkBtn('⚙', 'カラム設定（文字サイズ・自動更新・並び替え/表示・検索演算子）', () => {
       settingsPanel.hidden = !settingsPanel.hidden;
     }),

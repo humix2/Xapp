@@ -67,7 +67,7 @@ tauri/
 │       ├── diff-update.js       差分更新（新着の検出・取り込み）
 │       ├── page-tabs.js         隠したタブ（話題/最新）の読み取りとクリック（検索・ニュースのページの切り替えバー用）
 │       ├── pending-settled.js   「新着あり」を消してよいかの判定
-│       ├── scroll.js            ⤒ / ⤓
+│       ├── scroll-to-top.js     ⤒
 │       └── scroll-top-position.js
 ├── scripts/
 │   └── measure-memory.ps1   メモリ比較
