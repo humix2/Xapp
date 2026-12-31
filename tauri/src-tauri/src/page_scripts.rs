@@ -14,6 +14,15 @@ const INJECT_CSS: &str = include_str!("../../../inject.css");
 const TAB_BAR_HIDE_CSS: &str =
     r#"div[role="tablist"][data-testid="ScrollSnap-List"]:has([role="tab"]) { display: none !important; }"#;
 
+/// Compose window only: X's rebuilt site opens the composer as a dialog over
+/// the home timeline, so hide the page behind it. (visibility, so that a
+/// dialog inside <main> could still show; without a dialog the page stays.)
+const COMPOSE_CSS: &str = r#"
+html[data-app-env]:has([role="dialog"]) { overflow: hidden !important; }
+html[data-app-env] body:has([role="dialog"]) main { visibility: hidden !important; }
+html[data-app-env] main [role="dialog"] { visibility: visible !important; }
+"#;
+
 const APPLY_CSS: &str = include_str!("../../page-scripts/on-load/apply-css.js");
 const BLOCK_AUTOPLAY: &str = include_str!("../../page-scripts/on-load/block-autoplay.js");
 const HIDE_ADS: &str = include_str!("../../page-scripts/on-load/hide-ads.js");
@@ -38,9 +47,9 @@ fn apply_css(css: &str) -> String {
     APPLY_CSS.replace("__CSS_JSON__", &css_json)
 }
 
-/// Scripts for the compose window (Electron applied just inject.css there).
+/// Scripts for the compose window.
 pub fn compose_on_load() -> Vec<String> {
-    vec![apply_css(INJECT_CSS), COMPOSE_DETECT_POST.to_string()]
+    vec![apply_css(&format!("{INJECT_CSS}\n{COMPOSE_CSS}")), COMPOSE_DETECT_POST.to_string()]
 }
 
 /// Scripts for a column. `settings` is the column's page-side settings
