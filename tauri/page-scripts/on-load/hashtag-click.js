@@ -5,7 +5,9 @@
 // Uses the open_hashtag command (capabilities/x-pages.json); Rust works out
 // which column it came from.
 (() => {
-  document.addEventListener('click', (event) => {
+  // On window: X's rebuilt site listens on document itself, where stopping
+  // the event would come too late.
+  window.addEventListener('click', (event) => {
     const link = event.target.closest && event.target.closest('a[href*="/hashtag/"]');
     if (!link) return;
     const ipc = window.__TAURI_INTERNALS__;

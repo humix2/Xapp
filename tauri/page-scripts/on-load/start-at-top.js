@@ -29,7 +29,7 @@
 
   let timer = setTimeout(stop, GIVE_UP_MS);
   const observer = new MutationObserver(() => {
-    if (!document.querySelector('[data-testid="cellInnerDiv"]')) return;
+    if (!document.querySelector('[data-testid="cellInnerDiv"], li[data-key]')) return;
     observer.disconnect();
     clearTimeout(timer);
     timer = setTimeout(stop, SETTLE_MS);

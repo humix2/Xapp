@@ -154,7 +154,48 @@ video:fullscreen {
   object-fit: contain !important;
 }
 
-/* Match the app's dark chrome so column edges don't flash white while loading */
-html, body, #react-root {
+/* Match the app's dark chrome so column edges don't flash white while loading.
+   Not on X's rebuilt site (see below): its timeline is transparent, so this
+   would show through as the posts' background. */
+html:not([data-app-env]), html:not([data-app-env]) body, #react-root {
   background-color: #15202b !important;
+}
+
+/* ---- X's rebuilt site (rolled out 2026-12-31) ----
+   No data-testid any more (only the search box kept its one); <html> has
+   data-app-env, posts are ul > li[data-key], and the page is
+   main > div > header/div + the list. The rules above are for the old site
+   and simply don't match here. */
+
+/* Bottom bar with the floating compose button, and the side navigation at
+   wide widths (a column in video fullscreen): whatever holds the main
+   navigation but not the page itself. Once scrolled, the bottom bar shrinks
+   to a circle without links, hence the second selector. */
+html[data-app-env] div:has(nav a[href="/notifications"]):not(:has(main)),
+html[data-app-env] div:has(> nav[data-bottom-bar]),
+html[data-app-env] main ~ aside {
+  display: none !important;
+}
+
+/* Page header with the tabs (home, search, notifications) */
+html[data-app-env] main > div > header:has([role="tablist"]) {
+  display: none !important;
+}
+
+/* 話題を検索: the search box and the tabs are separate blocks there */
+html[data-app-env] main > div > div:has(form[role="search"]):not(:has(ul)),
+html[data-app-env] main > div:has(> div form[role="search"]) > div:has([role="tablist"]):not(:has(ul)) {
+  display: none !important;
+}
+
+/* A story page's own トップ / 最新 tabs, marked by page-tabs.js when XDeck
+   shows its bar for them */
+[data-xdeck-tabs] {
+  display: none !important;
+}
+
+/* Promoted posts (hide-ads.js catches any that aren't keyed like this).
+   The row itself stays: X measures it and closes the gap by itself. */
+li[data-key^="promoted-tweet"] > * {
+  display: none !important;
 }

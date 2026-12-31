@@ -140,8 +140,8 @@ function renderSortBar(wrap, tabs, href) {
   bar.replaceChildren();
   tabs.forEach((tab, index) => {
     const b = mkBtn(tab.label, `${tab.label}で表示`, () => {
-      if (tab.selected || wrap._pageUrl !== href) return;
-      // Shows the choice right away; the URL change that follows re-reads the tabs.
+      if (b.classList.contains('active') || wrap._pageUrl !== href) return;
+      // Shows the choice right away; if the URL changes too, the tabs are re-read.
       for (const other of bar.querySelectorAll('button')) other.classList.toggle('active', other === b);
       api.runInColumn(wrap.dataset.id, 'page-tabs', { click: index }).catch((e) => console.error('tab', e));
     });

@@ -1,13 +1,20 @@
 // Diff update page script — a straight port of diffUpdateJS() in the
 // Electron renderer.js (see the long comment there for how X behaves).
 // args.phase: 'detect' | 'insert'.
+//
+// X's rebuilt site (2026-12-31, posts are li[data-key]) works differently:
+// scrolling to the top no longer asks for new posts, only the "." key does.
+// X then shows its "N 件のポストを表示" row at the top. So there 'detect' only
+// notes the position and answers 'pending', which makes the shell press ".",
+// and 'insert' waits for the row (or for new rows put in directly).
 async (args) => {
   const PHASE = args && args.phase;
   const WORDED_RE = /新しい.{0,4}ポスト|new posts?/i;
   const COUNT_RE = /^\d[\d,]*\s*(件の)?\s*(新しい)?\s*(ポスト|post)/i;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const labelOf = (el) => (el.getAttribute('aria-label') || el.textContent || '').trim();
-  const findRow = () => Array.from(document.querySelectorAll('[data-testid="cellInnerDiv"] [role="button"], [data-testid="cellInnerDiv"] button'))
+  const REBUILT = !!document.querySelector('html[data-app-env] li[data-key]');
+  const findRow = () => document.querySelector('li[data-key="leading-row"] button') || Array.from(document.querySelectorAll('[data-testid="cellInnerDiv"] [role="button"], [data-testid="cellInnerDiv"] button'))
     .find((el) => {
       if (el.closest('article')) return false;
       const label = labelOf(el);
@@ -17,17 +24,19 @@ async (args) => {
     .some((el) => !el.closest('article') && WORDED_RE.test(el.getAttribute('aria-label')) && el.getAttribute('aria-hidden') !== 'true');
 
   const scroller = document.scrollingElement || document.documentElement;
-  const beforeTop = scroller.scrollTop;
-  const beforeHeight = scroller.scrollHeight;
+  let beforeTop = scroller.scrollTop;
+  let beforeHeight = scroller.scrollHeight;
   const permalinkOf = (article) => {
     const t = article.querySelector('a[href*="/status/"] time');
     const a = t && t.closest('a');
-    return a ? a.getAttribute('href') : null;
+    if (a) return a.getAttribute('href');
+    const cell = article.closest('li[data-key]'); // rebuilt site
+    return cell ? cell.dataset.key : null;
   };
-  const anchor = (() => {
+  let anchor = (() => {
     for (const art of document.querySelectorAll('article')) {
       const r = art.getBoundingClientRect();
-      if (r.bottom <= 0) continue;
+      if (r.bottom <= 0 || !r.height) continue;
       const href = permalinkOf(art);
       if (href) return { href, top: r.top };
     }
@@ -38,7 +47,7 @@ async (args) => {
     if (art) {
       const diff = art.getBoundingClientRect().top - anchor.top;
       if (Math.abs(diff) > 1) scroller.scrollTop += diff;
-    } else {
+    } else if (anchor || beforeTop >= 5) {
       scroller.scrollTop = beforeTop + Math.max(0, scroller.scrollHeight - beforeHeight);
     }
   };
@@ -47,7 +56,24 @@ async (args) => {
   const muteScroll = () => { window.scrollTo = () => {}; window.scroll = () => {}; };
   const unmuteScroll = () => { window.scrollTo = origScrollTo; window.scroll = origScroll; };
 
-  const clickAndPin = async (row) => {
+  // Taking in new posts (the "." key above all) makes X focus the top post,
+  // and as that counts as keyboard use, it gets a selection-like frame. Drop
+  // that focus before it's painted; a post focused before the update keeps it.
+  const focusedBefore = document.activeElement;
+  const dropPostFocus = () => queueMicrotask(() => {
+    const el = document.activeElement;
+    if (el && el !== focusedBefore && el.matches('article, [data-navigation-stop]')) el.blur();
+  });
+  const withoutPostFocus = async (work) => {
+    document.addEventListener('focusin', dropPostFocus);
+    try {
+      return await work();
+    } finally {
+      document.removeEventListener('focusin', dropPostFocus);
+    }
+  };
+
+  const clickAndPin = (row) => withoutPostFocus(async () => {
     const label = labelOf(row);
     muteScroll();
     try {
@@ -61,9 +87,63 @@ async (args) => {
     }
     pin();
     return { result: 'clicked', label };
-  };
+  });
 
-  if (PHASE === 'insert') {
+  if (REBUILT && PHASE === 'detect') {
+    window.__xdeckBeforeUpdate = { beforeTop, beforeHeight, anchor };
+    if (beforeTop > 0) {
+      // The row is only rendered at the top.
+      scroller.scrollTop = 0;
+      await sleep(150);
+    }
+    const waiting = findRow();
+    if (waiting) return { ...(await clickAndPin(waiting)), newCount: parseInt(labelOf(waiting), 10) || 0 };
+    return { result: 'pending' };
+  }
+
+  if (REBUILT && PHASE === 'insert') return withoutPostFocus(async () => {
+    ({ beforeTop, beforeHeight, anchor } = window.__xdeckBeforeUpdate || { beforeTop, beforeHeight, anchor });
+    const start = performance.now();
+    const keys = () => Array.from(document.querySelectorAll('li[data-key]'))
+      .map((li) => li.dataset.key).filter((k) => /^(tweet|notification|home-conversation)-/.test(k));
+    const known = new Set(keys());
+    const answeredAt = () => {
+      const e = performance.getEntriesByType('resource')
+        .find((r) => r.startTime >= start && /\/graphql\/[^/]+\/\w*(Timeline|Notifications|Search|Explore)/i.test(r.name));
+      return e ? e.responseEnd : 0;
+    };
+    let result = null;
+    for (;;) {
+      await sleep(50);
+      const row = findRow();
+      if (row) {
+        const newCount = parseInt(labelOf(row), 10) || 0;
+        return { ...(await clickAndPin(row)), fetchInfo: 'fetched', newCount };
+      }
+      const now = keys();
+      const added = now.findIndex((k) => known.has(k));
+      if (added > 0) { result = { result: 'clicked', fetchInfo: 'fetched', newCount: added }; break; }
+      // Searches get their whole list replaced; on a fast one nothing of
+      // what was at the top is left (how many are new is then unknown,
+      // and there may be no post to pin: stay at the same offset).
+      if (added < 0 && known.size && now.length) { beforeHeight = Infinity; result = { result: 'clicked', fetchInfo: 'fetched' }; break; }
+      const answered = answeredAt();
+      const waited = performance.now() - start;
+      if (answered && performance.now() - answered > 1000) { result = { result: 'none', fetchInfo: 'fetched' }; break; }
+      if (!answered && waited > 6000) { result = { result: 'none', fetchInfo: 'no-fetch' }; break; }
+    }
+    // Back to where the column was ("." goes to the top).
+    if (result.result === 'none') {
+      scroller.scrollTop = beforeTop;
+      // Nothing went in above, so if the anchor is gone (話題を検索 swaps its
+      // contents) pin() shouldn't add the change in height either.
+      beforeHeight = Infinity;
+    }
+    for (let i = 0; i < 10; i++) { pin(); await sleep(50); }
+    return result;
+  });
+
+  if (PHASE === 'insert') return withoutPostFocus(async () => {
     muteScroll();
     let row = null;
     try {
@@ -74,7 +154,7 @@ async (args) => {
     if (row) return clickAndPin(row);
     pin();
     return { result: 'pending' };
-  }
+  });
 
   // PHASE === 'detect'
   const shownIds = new Set();

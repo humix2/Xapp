@@ -18,7 +18,9 @@
   const permalinkOf = (article) => {
     const t = article.querySelector('a[href*="/status/"] time');
     const a = t && t.closest('a');
-    return a ? a.getAttribute('href') : null;
+    if (a) return a.getAttribute('href');
+    const row = article.closest('li[data-key]'); // rebuilt site
+    return row ? row.dataset.key : null;
   };
 
   // Visible posts: permalink → top (viewport px), plus scrollTop.

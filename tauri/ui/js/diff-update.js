@@ -29,7 +29,7 @@ export function runDiffUpdate(wrap) {
         await new Promise((r) => setTimeout(r, 100));
         await pressPeriod(id).catch(() => {});
         const ins = await inserting;
-        res = { ...ins, fetchInfo: res.fetchInfo, newCount: res.newCount, newIds: res.newIds };
+        res = { ...res, ...ins };
       }
       return res || { result: 'none' };
     } finally {

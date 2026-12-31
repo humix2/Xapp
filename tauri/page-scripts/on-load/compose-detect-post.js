@@ -1,12 +1,12 @@
 // Compose window only: closes the window once the post actually went
 // through. Same rule as main.js in the Electron version — a successful
-// (2xx) POST to an X GraphQL operation with "Tweet" in its name (seen live:
-// CreateTweet) — but watched from inside the page by wrapping XHR/fetch,
+// (2xx) POST to an X GraphQL operation that creates a tweet (CreateTweet,
+// createTweetNoteTweetMutation; X now also uses POST for plain reads) — but watched from inside the page by wrapping XHR/fetch,
 // since Tauri has no webRequest hook. Installed before X's own code runs.
 //
 // Uses the compose_posted command (capabilities/compose.json).
 (() => {
-  const isPost = (method, url) => /^post$/i.test(method || '') && /\/graphql\/[^/]+\/\w*Tweet/i.test(String(url));
+  const isPost = (method, url) => /^post$/i.test(method || '') && /\/graphql\/[^/]+\/\w*create\w*Tweet/i.test(String(url));
   let reported = false;
   const report = () => {
     if (reported) return;

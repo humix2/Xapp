@@ -20,6 +20,8 @@
       return src;
     }
   };
+  // Old site: data-testid. Rebuilt site: the photo's own /photo/N link.
+  const TILE = '[data-testid="tweetPhoto"], a[href*="/photo/"]';
   const videoOf = (tile) => tile.querySelector('video');
 
   // (X crops the tile with object-fit: cover; inject.css has the
@@ -46,11 +48,13 @@
       .catch(restore);
   };
 
-  document.addEventListener('click', (event) => {
-    const tile = event.target.closest && event.target.closest('[data-testid="tweetPhoto"]');
+  // On window: X's rebuilt site listens on document itself, where stopping
+  // the event would come too late.
+  window.addEventListener('click', (event) => {
+    const tile = event.target.closest && event.target.closest(TILE);
     if (!tile) return;
     const article = tile.closest('article');
-    const tiles = article ? Array.from(article.querySelectorAll('[data-testid="tweetPhoto"]')) : [tile];
+    const tiles = article ? Array.from(article.querySelectorAll(TILE)) : [tile];
 
     const video = videoOf(tile);
     if (video) {
@@ -62,7 +66,7 @@
       return;
     }
 
-    const img = event.target.closest('[data-testid="tweetPhoto"] img');
+    const img = event.target.closest('img') || (tile.matches('a') && tile.querySelector('img'));
     if (!img) return;
     const ipc = window.__TAURI_INTERNALS__;
     if (!ipc) return; // no IPC here: let X open its own lightbox

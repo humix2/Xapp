@@ -25,7 +25,7 @@
     clearInterval(tabTimer);
     let tries = 0;
     const attempt = () => {
-      const tabs = document.querySelectorAll('div[role="tablist"][data-testid="ScrollSnap-List"] [role="tab"]');
+      const tabs = document.querySelectorAll('div[role="tablist"][data-testid="ScrollSnap-List"] [role="tab"], main header [role="tablist"] [role="tab"]');
       const selected = Array.from(tabs).find((t) => t.getAttribute('aria-selected') === 'true');
       if (selected && re.test(selected.textContent)) return true;
       const target = Array.from(tabs).find((t) => re.test(t.textContent));
