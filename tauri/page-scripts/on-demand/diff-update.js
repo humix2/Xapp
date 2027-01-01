@@ -42,7 +42,43 @@ async (args) => {
     }
     return null;
   })();
+  // The user's own scrolling (kept across the two phases). `moves` counts
+  // it; `delta` adds up how far it was meant to go since the update began.
+  const input = window.__xdeckUserScroll || (window.__xdeckUserScroll = (() => {
+    const seen = { moves: 0, delta: 0 };
+    const add = (delta) => { seen.moves++; seen.delta += delta; };
+    const on = (type, fn) => window.addEventListener(type, fn, { capture: true, passive: true });
+    on('wheel', (e) => {
+      if (e.ctrlKey || e.shiftKey || !e.deltaY) return;
+      add(e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1));
+    });
+    on('touchmove', () => add(0));
+    // The scrollbar, or the middle button's autoscroll.
+    on('pointerdown', (e) => { if (e.button === 1 || e.clientX >= document.documentElement.clientWidth) add(0); });
+    on('keydown', (e) => {
+      if (e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('input, textarea, [contenteditable="true"]')) return;
+      const page = innerHeight * 0.9;
+      const step = {
+        ArrowUp: -40, ArrowDown: 40, PageUp: -page, PageDown: page, Home: -1e9, End: 0, ' ': e.shiftKey ? -page : page,
+      }[e.key];
+      if (step !== undefined) add(step);
+    });
+    return seen;
+  })());
+  if (PHASE === 'detect') input.delta = 0;
+  // Called once the update is through and the position is about to be put
+  // back. What was scrolled meanwhile (X had the column at the top) is added
+  // to where it was; from here on, any scrolling ends the pinning — it would
+  // otherwise pull the column back from under the user.
+  let movesAtPin = null;
+  const startPinning = () => {
+    beforeTop += input.delta;
+    if (anchor) anchor = { ...anchor, top: anchor.top - input.delta };
+    input.delta = 0;
+    movesAtPin = input.moves;
+  };
   const pin = () => {
+    if (input.moves !== movesAtPin) return;
     const art = anchor && Array.from(document.querySelectorAll('article')).find((a) => permalinkOf(a) === anchor.href);
     if (art) {
       const diff = art.getBoundingClientRect().top - anchor.top;
@@ -76,6 +112,7 @@ async (args) => {
   const clickAndPin = (row) => withoutPostFocus(async () => {
     const label = labelOf(row);
     muteScroll();
+    startPinning();
     try {
       row.click();
       pin();
@@ -133,6 +170,7 @@ async (args) => {
       if (!answered && waited > 6000) { result = { result: 'none', fetchInfo: 'no-fetch' }; break; }
     }
     // Back to where the column was ("." goes to the top).
+    startPinning();
     if (result.result === 'none') {
       scroller.scrollTop = beforeTop;
       // Nothing went in above, so if the anchor is gone (話題を検索 swaps its
@@ -152,6 +190,7 @@ async (args) => {
       unmuteScroll();
     }
     if (row) return clickAndPin(row);
+    startPinning();
     pin();
     return { result: 'pending' };
   });
@@ -266,6 +305,7 @@ async (args) => {
     row = row || findRow();
   }
   if (row) return { ...(await clickAndPin(row)), fetchInfo, newCount };
+  startPinning();
   scroller.scrollTop = beforeTop;
   pin();
   const pending = countable ? fetchInfo === 'fetched' && newCount > 0 : pendingSignal();
